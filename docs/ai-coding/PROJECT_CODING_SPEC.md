@@ -43,8 +43,8 @@
 ## 技术基线
 
 - Java 21
-- Spring Boot 4.0.9
-- Spring Cloud 2025.1.4
+- Spring Boot 4.1.3
+- Spring Cloud 2025.1.5
 - Spring Cloud Alibaba 2025.1.0.0
 - Nacos Client 3.2.2（服务端 3.3.0；AI Registry SDK 迁移到 3.3.0 需另行验证）
 - Seata Server 2.7.0
