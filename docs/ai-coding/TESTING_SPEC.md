@@ -22,7 +22,7 @@
 - 工具目录、工具调用、connector 开关、凭据引用、租户隔离、权限校验、SSRF 防护和调用审计必须有 Spring Boot 级别测试或明确的集成验证说明。
 - Controller 测试优先走真实 HTTP 请求，验证路由、参数校验、权限、统一响应和异常处理。
 - Service 测试必须验证真实 Bean、真实 Mapper、真实事务和真实租户上下文。
-- MCP Server / AgentCard 注册测试不得默认依赖真实 Nacos；本地单测默认关闭 `mcp.server.registry.enabled` 和 `mcp.agent.registry.enabled`，需要验证 AI Registry 时使用显式集成测试开关。
+- MCP Server / AgentCard 注册测试不得默认依赖真实 Nacos；本地单测默认关闭 `mcp.server.registry.enabled` 和 `mcp.agent.registry.enabled`，需要验证 AI Registry 时写成容器集成测试，见“外部环境”。
 - 不允许只用 mock 或纯 Java 对象测试替代核心业务集成测试。
 
 ## 测试数据
@@ -46,3 +46,9 @@
 ```bash
 ./gradlew clean test
 ```
+
+## 外部环境
+
+- 用到中间件的测试一律是 `src/integrationTest` 里以 `IT` 结尾的容器测试，由 fleet-test-support 起临时容器，只在 CI 上实际跑；本机没有 Docker 时整类跳过。
+- 不再有连 NAS 的环境变量开关，也不需要测试凭据。
+- 涉及网络、并发、超时的容器测试，合入前在分支上用 `workflow_dispatch` 连跑三次，全绿才合（代替本机连续三轮）。
