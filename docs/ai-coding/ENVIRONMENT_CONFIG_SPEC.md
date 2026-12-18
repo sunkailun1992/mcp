@@ -36,7 +36,7 @@ config 与 discovery 共用 custom.nacos-ip/custom.namespace。Dubbo、Nacos AI 
 | `fleet.security.oauth2.jwk-set.connect-timeout`、`read-timeout`（取 Keycloak 元数据与公钥；读是整次请求的时限） | 本服务（模板未写） | 2s、5s | — | 重启 |
 | `spring.data.redis.timeout`、`connect-timeout` | `DEFAULT_GROUP/redis.yaml` | 3 秒、10 秒 | 1s、2s | 重启 |
 
-- 本服务的出站调用：经 Dubbo 向 user 取业务上下文（目标是接口全名）；配了信任域时，经内部 HTTP 向 user 取事务令牌公钥（目标是 `user`，自带 5 秒时限）。熔断与并发上限按“目标 + 泳道”各算各的。
+- 本服务的出站调用都去 user：业务上下文缓存没命中时，经 Dubbo 取业务上下文（目标是接口全名）；配了信任域（`fleet.security.trust-domain`）且用户上下文模式（`fleet.security.user-context.mode`）不是 `off` 时，取之前先经内部 HTTP 申请这次请求的事务令牌，并取事务令牌公钥核对 user 签过名的结果（目标都是 `user`，每次自带 5 秒时限）。熔断与并发上限按“目标 + 泳道”各算各的，内部 HTTP 这两种共用 `user` 那一组。
 - 本服务不对外提供 Dubbo 接口，`fleet.resilience.max-concurrent-requests`（提供方并发上限）用不到；也不用流式内部 HTTP 客户端，`fleet.http.internal` 的其余几项用不到。
 - `spring.datasource.dynamic.druid.max-wait` 在本仓库 `application.yml`：借连接最多等的毫秒数，由 3000 改 1000，改了要重启。
 - 开关只管熔断与并发上限，上面的超时不随它变。Redisson 只重发 1 次、间隔 100–200 毫秒写在 utils 代码里，不是配置项。
