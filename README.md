@@ -322,7 +322,7 @@ bash scripts/check-secrets.sh
 
 ## 通用安全与架构同步
 
-公共安全依赖精确固定为 `com:utils:2.4.0`。Actuator 除 health 外要求运行时配置 `security.actuator.token` 并在 `actuatorReq` 请求头提交令牌；缺失或错误令牌一律拒绝。令牌由独立环境配置提供，不写入仓库。隔离的消费者回归测试只装配真实 MVC/Actuator 与安全链，不连接 Nacos、数据库、MQ 或远程服务；它不替代目标环境验收。
+公共安全依赖精确固定为 `com:utils:2.5.0`。Actuator 除 health 外要求运行时配置 `security.actuator.token` 并在 `actuatorReq` 请求头提交令牌；缺失或错误令牌一律拒绝。令牌由独立环境配置提供，不写入仓库。隔离的消费者回归测试只装配真实 MVC/Actuator 与安全链，不连接 Nacos、数据库、MQ 或远程服务；它不替代目标环境验收。
 
 请求身份是 utils 资源服务器的认证结果（用户令牌为 `FleetAuthenticationToken`，`SecurityUser` 来自 user 服务的业务上下文），请求结束由 utils 清理；只有令牌无效才返回 Bearer 质询，connector 异常交由原有业务异常链处理。协议 `isError` 跟随工具返回状态，不把拒绝结果标为成功。
 
@@ -334,7 +334,7 @@ MCP Server 与 AgentCard 注册采用制品构建信息加规范化内容摘要�
 
 ## 个人 Maven 坐标边界
 
-个人公共库使用 `com:utils:2.4.0` 与 `com:rpc-api:2.0.0`；同一远端 Aliyun Maven 地址中的公司同名制品属于 `com.kellen` group。制品名仍是 `utils` / `rpc-api`，以完整 groupId:artifactId:version 区分，不能混用公司坐标或覆盖既有版本。Java 包名继续使用 `com.kellen.*`，不随 Maven groupId 改动。
+个人公共库使用 `com:utils:2.5.0` 与 `com:rpc-api:2.0.0`；同一远端 Aliyun Maven 地址中的公司同名制品属于 `com.kellen` group。制品名仍是 `utils` / `rpc-api`，以完整 groupId:artifactId:version 区分，不能混用公司坐标或覆盖既有版本。Java 包名继续使用 `com.kellen.*`，不随 Maven groupId 改动。
 
 公共库先以明确版本发布 Maven Local 供消费者验证；远端发布和 POM/JAR 校验由公共库流程独立完成。凭据保留在用户私有配置或环境变量中，不写入仓库。`com:utils:1.5.0` 已在远端 metadata 出现，本轮不复用，即使其单文件路径返回404。
 
@@ -397,3 +397,5 @@ Admin/Zipkin 模板与三 profile 的 imports 已退役。服务 JVM 的可选 O
 `1.5.7` 将 `com:utils` 升到 `2.3.0`，Spring Boot 升到 `4.1.3`、Spring Cloud 升到 `2025.1.5`（4.0.x 的免费支持 2026-12-31 结束）：本服务生产代码不变。Boot 4.1 把 OAuth2 资源服务器的自动配置拆成解码器与过滤器链两个类，测试里的类名一换二，行为不变。回滚：退回 `1.5.6`（Boot 4.0.9、utils 2.2.6）。
 
 `1.5.8` 将 `com:utils` 升到 `2.4.0`（S3 兼容存储改用 AWS SDK v2、删除 MinIO，本服务不用对象存储）：生产代码、接口与配置不变。迁移测试移到 `src/integrationTest`，改由 CI 起临时 PostgreSQL 18 容器，不再需要 NAS 上的测试库和 `FLEET_PG_TEST` 开头的环境变量；CI 逐类核对实际执行数，有跳过就失败；本机没有 Docker 时整类跳过。回滚：退回 `1.5.7`（utils 2.3.0），没有数据库变更。
+
+`1.5.9` 将 `com:utils` 升到 `2.5.0`（服务间熔断、并发上限与超时，设计见 kellen-workspace 的 `docs/superpowers/specs/2026-12-15-service-resilience-design.md`）：生产代码不变；借数据库连接最多等 1 秒（`max-wait` 由 3000 改 1000 毫秒，连接池被占满时本服务先于调用方放弃），新用例 `DataSourcePoolSettingsTest` 按 dynamic-datasource 建池的流程核对 master、gray 两个池实际生效的值。随 utils 生效的：本服务向 user 的出站调用（经 Dubbo 取业务上下文；配了信任域时，经内部 HTTP 取事务令牌公钥）按“目标 + 泳道”有熔断与并发上限（每个目标 50），由 Nacos `traffic-governance.yaml` 的 `fleet.resilience.mode` 控制，没配时是 `off`，改了不用重启；内部 HTTP 连接超时由 5 秒改 2 秒，取 Keycloak 元数据与公钥连接 2 秒、读 5 秒（原为库默认的各 30 秒），Redisson 只重发 1 次。本服务不对外提供 Dubbo 接口，提供方的并发上限与异常出口整形用不到。对调用方：接口、响应与权限不变。新增与改过的键见 `docs/ai-coding/ENVIRONMENT_CONFIG_SPEC.md`。回滚：退回 `1.5.8`（utils 2.4.0），没有数据库变更；当时 `fleet.resilience.mode` 若是 `enforce`，先切回 `observe` 或 `off` 再退，否则 user 的新版提供方一拒绝（`RESOURCE_EXHAUSTED`），旧版这边反序列化不了，还可能断开整条连接。
