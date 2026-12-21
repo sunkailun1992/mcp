@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # 修改APP_NAME为云效上的应用名
-APP_NAME=mcp-1.0.0
+APP_NAME=mcp
 
 
 PROG_NAME=$0
@@ -54,7 +54,8 @@ start_application() {
 }
 
 stop_application() {
-   checkjavapid=`ps -ef | grep java | grep ${APP_NAME} | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
+   # 按完整 jar 路径找进程：只按应用名 mcp 匹配，会把命令行里带这个名字的其他 Java 进程一起杀掉。
+   checkjavapid=`ps -ef | grep java | grep -F -- "${JAR_NAME}" | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
 
    if [[ ! $checkjavapid ]];then
       echo -e "\rno java process"
@@ -67,7 +68,7 @@ stop_application() {
    do
         sleep 1
         COSTTIME=$(($times - $e ))
-        checkjavapid=`ps -ef | grep java | grep ${APP_NAME} | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
+        checkjavapid=`ps -ef | grep java | grep -F -- "${JAR_NAME}" | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
         if [[ $checkjavapid ]];then
             kill -9 $checkjavapid
             echo -e  "\r        -- stopping java lasts `expr $COSTTIME` seconds."
