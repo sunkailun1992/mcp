@@ -342,7 +342,7 @@ MCP Server 与 AgentCard 注册采用制品构建信息加规范化内容摘要�
 
 以 MCP 服务根目录为工作目录启动时，Spring Boot 默认加载私有引导文件 `config/application-dev.yml`（也可用 `.yaml`，旧的 `.properties` 仍兼容），无需修改基础 `application.yml` 或预先 export。该文件仅保存 Nacos 地址、dev namespace、group、username、password 五个连接键，权限为 0600，三种文件名都已精确加入 Git ignore；不得提交真实凭据。操作系统环境变量优先于私有文件；test/prod 不加载 dev 私有文件，dev 默认 namespace 继续为 `github-dev`。
 
-三个 profile 的地址都读 `GITHUB_NACOS_SERVER_ADDR`、命名空间（也就是环境名）都读 `GITHUB_NACOS_NAMESPACE`，都不带默认值：缺了启动即失败，不回退 127.0.0.1、任何写在仓库里的地址或别的环境；变量设成空串不算没提供：不报错，Nacos 客户端把空地址回落到 127.0.0.1:8848、把空命名空间当成 public，所以私有文件与环境里不要留空的键。这些变量由部署方给：本机私有引导文件、服务器或容器的进程环境变量、Kubernetes 的 values 与 Secret。Console 使用 18080，Java SDK 的 `server-addr` 使用 8848，gRPC 使用 9848；Console 地址不能替代 SDK 地址。中间件、认证和业务配置仍由该环境的 Nacos 提供。
+三个 profile 的地址都读 `GITHUB_NACOS_SERVER_ADDR`、命名空间（也就是环境名）都读 `GITHUB_NACOS_NAMESPACE`，都不带默认值：缺了启动即失败，不回退 127.0.0.1、任何写在仓库里的地址或别的环境；变量设成空串不算没提供：不报错，Nacos 客户端把空地址回落到 127.0.0.1:8848、把空命名空间当成 public，所以私有文件与环境里不要留空的键。这些变量由部署方给：本机私有引导文件、服务器或容器的进程环境变量、Kubernetes 的 values 与 Secret。服务器、容器与 Kubernetes 上必须显式给 `APP_ENV=test` 或 `prod`；不给时缺省是 `dev`，那是开发机形态：网关不注册、主端口只监听 `127.0.0.1`，别的机器连不上；其余 Java 服务改用灰度服务名 `<服务名>-canary-<标签>`，按原服务名找不到，没带灰度授权的业务请求一律拒绝，Nacos 的 `local-canary.yaml` 没标就绪时也不注册；`test`、`prod` 没有这些设置，网关在 `prod` 下另外缺省关闭 Swagger UI 与 OpenAPI 文档。Console 使用 18080，Java SDK 的 `server-addr` 使用 8848，gRPC 使用 9848；Console 地址不能替代 SDK 地址。中间件、认证和业务配置仍由该环境的 Nacos 提供。
 
 ## 本批可观测性接入
 
