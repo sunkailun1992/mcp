@@ -9,7 +9,12 @@ PROG_NAME=$0
 ACTION=$1
 APP_START_TIMEOUT=300    # 等待应用启动的时间
 APP_PORT=7700          # 应用端口
-HEALTH_CHECK_URL=http://127.0.0.1:${APP_PORT}/actuator/health  # 应用健康检查URL
+# 应用健康检查URL。内部 HTTP 的安全模式是 off 时可用（健康检查免令牌）。
+# 模式不是 off 时（Nacos fleet-security-policy.yaml 的 http.mode：permissive 或 strict，现在的模板是 strict）应用端口是 HTTPS，
+# 这个明文探测通不过；strict 下管理端点还只放行带 prometheus 或 dev-tools 客户端证书的请求，没有证书回 403。
+# 通不过时脚本会等满 APP_START_TIMEOUT 秒，报 app start failed 并以 1 退出，而应用可能已经正常起来：这时看启动日志和 Nacos 登记。
+# 要在这两种模式下探测，得改成 https 并给出信任包，strict 下再带客户端证书和私钥；本脚本还没有做。
+HEALTH_CHECK_URL=http://127.0.0.1:${APP_PORT}/actuator/health
 APP_HOME=/home/admin/${APP_NAME} # 从package.tgz中解压出来的jar包放到这个目录下
 JAR_NAME=${APP_HOME}/target/${APP_NAME}.jar # jar包的名字
 JAVA_OUT=${APP_HOME}/logs/start.log  #应用的启动日志

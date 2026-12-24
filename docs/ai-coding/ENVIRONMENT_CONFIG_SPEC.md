@@ -28,7 +28,7 @@ config 与 discovery 共用 custom.nacos-ip/custom.namespace。Dubbo、Nacos AI 
 
 | 键 | 在哪 | 没配时 | 模板值 | 改后 |
 |---|---|---|---|---|
-| `fleet.resilience.mode`（`off`、`observe`、`enforce`） | `DEFAULT_GROUP/traffic-governance.yaml` | off | observe | 不用重启 |
+| `fleet.resilience.mode`（`off`、`observe`、`enforce`） | `DEFAULT_GROUP/traffic-governance.yaml` | off | enforce（2026-12-23 起；上线时先 observe） | 不用重启 |
 | `fleet.resilience.breaker.window-type`、`window-size`、`minimum-calls`、`failure-rate`、`open-duration` | 同上 | count、10、5、50、10s | 同左 | 不用重启 |
 | `fleet.resilience.max-concurrent-calls`（调用方，每个目标、每个泳道） | 同上 | 50 | 50 | 不用重启 |
 | `fleet.resilience.targets."[目标]".*`（个别目标另设，写法同全局） | 同上 | 无 | `{}` | 不用重启 |
