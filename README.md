@@ -328,7 +328,7 @@ bash scripts/check-secrets.sh
 
 MCP Server 与 AgentCard 注册采用制品构建信息加规范化内容摘要生成不可变版本，发布前后核对内容和 latest；基于 namespace/资源的 Redis 锁防止合作实例并发覆盖，旧制品不能夺回 latest。没有构建信息、锁不可用、读回不匹配都停止发布，服务启动保持 fail-soft。Registry 应配置可用 Redis；关闭 Registry 不依赖 Redis 或构建信息。`public-base-url` 可声明受控 HTTP(S) 网关根地址，拒绝凭据、路径、查询和片段，未配置时保留 REF；`transport-protocol` 只接受 HTTP(S)，不与 MCP transport 混用。注册日志仅记录固定原因码或 SDK 数字错误码。
 
-本仓继续只发布现有两个占位工具及对应目录/调用技能；不包含医疗报告、医院连接器、天气或其他来源业务。应用当前版本为 `1.0.6`，本次由 `1.0.5` 递增以移除 dev Nacos 地址的 localhost 回退；未据本机打包推定 Registry 或应用制品已发布。
+本仓继续只发布现有两个占位工具及对应目录/调用技能；不包含医疗报告、医院连接器、天气或其他来源业务。`1.0.6`（由 `1.0.5` 递增）移除了 dev Nacos 地址的 localhost 回退；未据本机打包推定 Registry 或应用制品已发布。
 
 公共 RPC 契约固定为 `com:rpc-api:2.0.0`（第5阶段删除了旧的会话与开放签名契约）。本服务不签发、不用共享密钥验签任何令牌：访问令牌由 Keycloak 签发，资源服务器按签发方的公钥（JWKS）校验；测试用本机回环上的假签发方现签 RS256 令牌。
 
@@ -340,13 +340,13 @@ MCP Server 与 AgentCard 注册采用制品构建信息加规范化内容摘要�
 
 ## 本机 dev 私有连接配置
 
-以 MCP 服务根目录为工作目录启动时，Spring Boot 默认加载 `config/application-dev.properties`，无需修改基础 `application.yml` 或预先 export。该文件仅保存 Nacos 地址、dev namespace、group、username、password 五个连接键，权限为 0600，路径已精确加入 Git ignore；不得提交真实凭据。操作系统环境变量优先于 properties；test/prod 不加载 dev 私有文件，dev 默认 namespace 继续为 `github-dev`。
+以 MCP 服务根目录为工作目录启动时，Spring Boot 默认加载私有引导文件 `config/application-dev.yml`（也可用 `.yaml`，旧的 `.properties` 仍兼容），无需修改基础 `application.yml` 或预先 export。该文件仅保存 Nacos 地址、dev namespace、group、username、password 五个连接键，权限为 0600，三种文件名都已精确加入 Git ignore；不得提交真实凭据。操作系统环境变量优先于私有文件；test/prod 不加载 dev 私有文件，dev 默认 namespace 继续为 `github-dev`。
 
-dev 地址按 `GITHUB_NACOS_DEV_SERVER_ADDR` → `GITHUB_NACOS_SERVER_ADDR` 解析，缺失则配置解析失败，不回退 127.0.0.1。Console 使用 18080，Java SDK 的 `server-addr` 使用 8848，gRPC 使用 9848；Console 地址不能替代 SDK 地址。中间件、认证和业务配置仍由独立 Nacos 环境提供。
+三个 profile 的地址都按 `GITHUB_NACOS_DEV_SERVER_ADDR` → `GITHUB_NACOS_SERVER_ADDR` 解析，不带默认地址：两者都缺时启动即失败，不回退 127.0.0.1 或任何写在仓库里的地址；变量设成空串不算没提供：不报错、也不再读下一个变量，Nacos 客户端回落到 127.0.0.1:8848，所以私有文件与环境里不要留空的地址键。Console 使用 18080，Java SDK 的 `server-addr` 使用 8848，gRPC 使用 9848；Console 地址不能替代 SDK 地址。中间件、认证和业务配置仍由独立 Nacos 环境提供。
 
 ## 本批可观测性接入
 
-当前服务版本为 `1.2.2`，公共能力精确消费 `com:utils:1.6.2`，并由公共包传递引入轻量 `com:fleet-observability:0.1.2` 的安全 HTTP 终态事件。公共制品先完成 Maven Local 验证，再按对应 main 确定提交发布远端；目标环境的实际采集与全链读回单独验收。九服务共享 `actuator.yaml` 暴露 health/info/prometheus；除 health 外仍要求 `actuatorReq` 运维令牌，空值或错误值失败关闭。`logging.yml` 使用 ECS 固定字段白名单，未知 MDC、原始消息、正文和异常不进入采集结果；OTel agent 标准 `trace_id/span_id` 与业务会话 ID 分开。应用指标带固定 application/environment 标签，禁止动态业务 ID。
+可观测性自服务版本 `1.2.2` 接入（当时精确消费 `com:utils:1.6.2`，由公共包传递引入轻量 `com:fleet-observability:0.1.2` 的安全 HTTP 终态事件），当前版本与依赖见文末的版本记录。公共制品先完成 Maven Local 验证，再按对应 main 确定提交发布远端；目标环境的实际采集与全链读回单独验收。九服务共享 `actuator.yaml` 暴露 health/info/prometheus；除 health 外仍要求 `actuatorReq` 运维令牌，空值或错误值失败关闭。`logging.yml` 使用 ECS 固定字段白名单，未知 MDC、原始消息、正文和异常不进入采集结果；OTel agent 标准 `trace_id/span_id` 与业务会话 ID 分开。应用指标带固定 application/environment 标签，禁止动态业务 ID。
 
 Admin/Zipkin 模板与三 profile 的 imports 已退役。服务 JVM 的可选 OTel agent 由统一启动入口负责，不通过全局 JAVA_TOOL_OPTIONS 注入 Gradle 或测试。部署时 Java 指标只由 Micrometer Prometheus 提供，OTEL_METRICS_EXPORTER 与 OTEL_LOGS_EXPORTER 均为 none；监控组件、配置发布和实际采集仍须独立验证。回滚须恢复匹配的制品与配置，先恢复旧 dataId 再回退旧消费者，不能用已删除的配置项假装完成回滚。
 
@@ -356,7 +356,7 @@ Admin/Zipkin 模板与三 profile 的 imports 已退役。服务 JVM 的可选 O
 
 ## PostgreSQL 启动修复补丁
 
-当前服务补丁版本为 `1.2.2`，公共依赖精确固定 `com:utils:1.6.2`，接入 PostgreSQL/Druid 超时单位修复及事务化、失败即拒绝启动的 DDL 执行。原定连接 3 秒、读取 30 秒预算保持，RPC 契约 `com:rpc-api:1.0.7` 与轻量采集库 `com:fleet-observability:0.1.2` 保持。公共制品、Jar 构建、服务器与 IDEA 原生启动须分别验证，修改依赖不代表目标环境已恢复。
+服务补丁版本 `1.2.2` 接入 PostgreSQL/Druid 超时单位修复及事务化、失败即拒绝启动的 DDL 执行（当时公共依赖精确固定 `com:utils:1.6.2`，RPC 契约 `com:rpc-api:1.0.7` 与轻量采集库 `com:fleet-observability:0.1.2` 未变），原定连接 3 秒、读取 30 秒预算保持；当前版本与依赖见文末的版本记录。公共制品、Jar 构建、服务器与 IDEA 原生启动须分别验证，修改依赖不代表目标环境已恢复。
 
 本次公共观测补丁通过 `com:utils:1.6.2` 精确传递 `com:fleet-observability:0.1.2`，修复 Servlet Security 在 ERROR 分派中再次拒绝导致终态缺失的问题；认证和错误响应保持。源码与测试通过后，目标进程和追踪/日志联结仍须单独读回验收。
 
@@ -399,3 +399,5 @@ Admin/Zipkin 模板与三 profile 的 imports 已退役。服务 JVM 的可选 O
 `1.5.8` 将 `com:utils` 升到 `2.4.0`（S3 兼容存储改用 AWS SDK v2、删除 MinIO，本服务不用对象存储）：生产代码、接口与配置不变。迁移测试移到 `src/integrationTest`，改由 CI 起临时 PostgreSQL 18 容器，不再需要 NAS 上的测试库和 `FLEET_PG_TEST` 开头的环境变量；CI 逐类核对实际执行数，有跳过就失败；本机没有 Docker 时整类跳过。回滚：退回 `1.5.7`（utils 2.3.0），没有数据库变更。
 
 `1.5.9` 将 `com:utils` 升到 `2.5.0`（服务间熔断、并发上限与超时，设计见 kellen-workspace 的 `docs/superpowers/specs/2026-12-15-service-resilience-design.md`）：生产代码不变；借数据库连接最多等 1 秒（`max-wait` 由 3000 改 1000 毫秒，比网关等这次调用的 9 秒短，连接池被占满时本服务先放弃）。新用例 `DataSourcePoolSettingsTest` 用 dynamic-datasource 与 Druid 的自动配置，按本仓库 `application.yml` 建出 master、gray 两个池（懒加载，不连数据库），核对两个池都是 1000 毫秒；连接池参数按约定只写在这里，Nacos `mcp-spring.yaml` 的模板不写，那边若另写会盖过这里。随 utils 生效的：本服务向 user 的出站调用按“目标 + 泳道”有熔断与并发上限（每个目标 50），由 Nacos `traffic-governance.yaml` 的 `fleet.resilience.mode` 控制，没配时是 `off`，改了不用重启。这些出站调用是：业务上下文缓存没命中时，经 Dubbo 取业务上下文（目标是接口全名）；配了信任域（`fleet.security.trust-domain`）且用户上下文模式（`fleet.security.user-context.mode`）不是 `off` 时，取之前先经内部 HTTP 向 user 申请这次请求的事务令牌，并取事务令牌公钥核对 user 签过名的结果（这两种目标都是 `user`，共用一组熔断与并发上限，每次最多 5 秒；失败时 strict 回 503，permissive 退回不带令牌的旧接口）。内部 HTTP 连接超时由 5 秒改 2 秒，取 Keycloak 元数据与公钥连接 2 秒、整次请求 5 秒（原为库缺省的各 30 秒），Redisson 只重发 1 次。user 也升到新版后，它那边的业务异常传到本服务只剩一句固定的话，原始异常按 trace_id 到 user 的日志里查。本服务不对外提供 Dubbo 接口，提供方的并发上限与异常出口整形用不到。对调用方：接口、响应与权限不变。新增与改过的键见 `docs/ai-coding/ENVIRONMENT_CONFIG_SPEC.md`。回滚：退回 `1.5.8`（utils 2.4.0），没有数据库变更；当时 `fleet.resilience.mode` 若是 `enforce`，先切回 `observe` 或 `off` 再退，否则 user 的新版提供方一拒绝（`RESOURCE_EXHAUSTED`），旧版这边反序列化不了，还可能断开整条连接。
+
+`1.6.0` 去掉 dev、test、prod 三套配置里 Nacos 地址的默认值（原为开发环境 Nacos 的私网地址，公开仓库不该带）：`custom.nacos-ip` 先读 `GITHUB_NACOS_DEV_SERVER_ADDR`、再读 `GITHUB_NACOS_SERVER_ADDR`，两者都缺时启动即失败（Nacos 配置解析报 `illegal URI: http://${GITHUB_NACOS_SERVER_ADDR}/…`），不再静默连到写在仓库里的地址；值由私有引导文件 `config/application-dev.*`、托管启动的 application.properties 或同名环境变量提供。生产代码与接口不变。回滚：退回 `1.5.9`（熔断限流那一版，仍带默认地址）。
