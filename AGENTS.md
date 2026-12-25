@@ -112,7 +112,7 @@ bash scripts/check-secrets.sh
 
 - 禁止信任 AI、前端或三方系统传入的当前用户、租户、权限、工具 allowlist 和凭据字段。
 - 禁止在 MCP 内重复实现入站鉴权；外部系统调用 MCP 的身份统一由 Keycloak 签发、utils 资源服务器校验，权限码由 `user` 给出。
-- 禁止把出站三方系统 API key、OAuth token、refresh token、Webhook secret、签名密钥、数据库密码或 Nacos 密码写入仓库、README 示例或测试数据。
+- 禁止把出站三方系统 API key、OAuth token、refresh token、Webhook secret、签名密钥、数据库密码或 Nacos 密码写入仓库、README 示例或测试数据；唯一的例外是三个 profile 引导配置里 Nacos 的地址、账号与口令缺省值（维护者 2026-12-25 定），别处不许出现。
 - 禁止把三方系统原始响应、敏感字段、完整认证头、完整 URL 查询串、患者/用户隐私数据直接写入日志或返回给 AI。
 - 禁止让工具参数直接决定服务端访问的任意 URL；所有 connector 目标必须来自受控配置，防止 SSRF。
 - 禁止写死测试用户、测试租户、三方系统地址、Nacos 地址或本机路径。
