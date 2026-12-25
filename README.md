@@ -320,6 +320,14 @@ bash scripts/check-secrets.sh
 ./gradlew publishToMavenLocal
 ```
 
+## 服务镜像
+
+`ci.yml` 的 `Service Image` 任务调用 utils 的可复用工作流 `service-image.yml`，把这个仓库构建成镜像，并核对镜像配置、证书能不能并入信任库、应用取不到 Nacos 配置时会不会明确失败。推送到 `main` 才发布到 GHCR（`linux/amd64` 与 `linux/arm64`，带物料清单与签名的来源证明），拉取请求和手动触发不发布。标签、按摘要引用和核对签名的办法见 utils 的 `ops/image/README.md`。
+
+同一个镜像可以部署到任意环境。三个 profile 的引导配置随 jar 进了镜像，所以镜像里带着连 Nacos 的缺省值，其中有开发、测试环境应用账号的口令，没有生产环境的。部署不靠这些缺省值，`APP_ENV`、`GITHUB_NACOS_*` 等变量都在部署时给：服务器上用 utils 的 `ops/compose/services`，Kubernetes 用 utils 的 `ops/k8s/fleet`。
+
+根目录原来的 `Dockerfile` 与 `deploy.sh` 已删除：前者以 root 运行、基础镜像没有锁定摘要，后者找不到 Gradle 的产物，也不会用 HTTPS 探活。
+
 ## 通用安全与架构同步
 
 公共安全依赖精确固定为 `com:utils:2.5.0`。Actuator 除 health 外要求运行时配置 `security.actuator.token` 并在 `actuatorReq` 请求头提交令牌；缺失或错误令牌一律拒绝。令牌由独立环境配置提供，不写入仓库。隔离的消费者回归测试只装配真实 MVC/Actuator 与安全链，不连接 Nacos、数据库、MQ 或远程服务；它不替代目标环境验收。
