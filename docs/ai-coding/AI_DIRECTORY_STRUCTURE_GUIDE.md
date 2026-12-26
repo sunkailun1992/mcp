@@ -60,7 +60,7 @@ src/main/java/com/kellen
 - 公共工具类、公共配置、公共异常、公共响应、认证上下文和多租户能力优先回到 `../utils`。
 - 跨服务接口、DTO 和枚举优先回到 `../rpc-api`。
 - `src/main/resources/db` 只放当前 MCP 服务的 SQL；公共基础脚本来自 `../utils`。
-- Nacos 本地入口只放 `application.yml`、`application-dev.yml`、`application-test.yml`、`application-prod.yml`。
+- Nacos 本地入口只放 `application.yml`、`application-prod.yml`。
 - AI 规范放 `docs/ai-coding`；不要把规范散落到业务源码目录。
 
 ## 分包演进
